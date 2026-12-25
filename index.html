@@ -1,268 +1,40 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#E0E5EC" />
-  <meta name="description" content="냉장고 속 재료를 관리하고 AI가 레시피를 추천하는 PWA 웹앱" />
-  <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>냉파 레시피</title>
+  <meta name="description" content="냉장고 재료로 레시피를 추천받고, 장보기부터 요리까지 이어서 하는 냉장고 파먹기 도우미">
+  <link rel="icon" type="image/png" href="https://hyunra94.github.io/assets/favicon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="냉파 레시피">
+  <meta property="og:description" content="냉장고 재료로 레시피를 추천받고, 부족한 재료는 바로 장보기에 담으세요">
+  <meta property="og:image" content="https://hyunra94.github.io/assets/og-default.png">
+  <meta property="og:url" content="https://hyunra.kr/chef/">
+  <meta name="theme-color" content="#E6F3FB" media="(prefers-color-scheme:light)">
+  <meta name="theme-color" content="#13212E" media="(prefers-color-scheme:dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="냉파 레시피">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=15" />
-  <title>냉장고를 부탁해</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;800&display=swap">
+  <link rel="stylesheet" href="css/app.css?v=5">
 </head>
-<body data-current-tab="fridge">
-  <div class="app-shell">
-    <header class="app-header surface-raised">
-      <div>
-        <span class="eyebrow">Fridge Chef</span>
-        <h1>냉장고를 부탁해</h1>
-        <p>재료는 냉장고 DB에 등록하고, 추천 탭에서 원하는 재료를 골라 레시피를 받아보세요.</p>
-      </div>
-    </header>
-
-    <nav class="bottom-nav surface-raised-small" aria-label="주요 메뉴">
-      <button class="nav-btn active" type="button" data-tab="fridge">냉장고</button>
-      <button class="nav-btn" type="button" data-tab="recommend">추천</button>
-      <button class="nav-btn" type="button" data-tab="recipes">레시피</button>
-      <button class="nav-btn" type="button" data-tab="settings">설정</button>
-    </nav>
-
-    <div class="fridge-sticky-action surface-raised-small" id="fridgeStickyAction">
-      <button class="btn btn-primary" id="headerAddBtn" type="button">+ 재료 추가</button>
-    </div>
-
-    <main>
-      <section class="tab-panel active" id="tab-fridge">
-        <article class="card surface-raised">
-          <div class="section-title-row wrap">
-            <div>
-              <span class="eyebrow">Ingredients DB</span>
-              <h2>냉장고</h2>
-              <p class="muted">재료를 분류별로 모아보고, 보유/소진 상태와 유통기한·메모를 관리합니다.</p>
-            </div>
-            
-          </div>
-
-          <div class="fridge-controls">
-            <div class="search-well surface-inset-deep">
-              <input id="ingredientSearch" type="search" placeholder="재료 검색" autocomplete="off" />
-            </div>
-            <div class="control-stack">
-              <div class="segmented surface-inset-small" aria-label="보기 방식">
-                <button class="segment active" type="button" data-view-mode="simple">간단히</button>
-                <button class="segment" type="button" data-view-mode="detail">상세히</button>
-              </div>
-              <div class="segmented surface-inset-small" aria-label="재료 분류 필터">
-                <button class="segment active" type="button" data-filter="all">전체</button>
-                <button class="segment" type="button" data-filter="main">메인</button>
-                <button class="segment" type="button" data-filter="sub">서브</button>
-                <button class="segment" type="button" data-filter="sauce">소스</button>
-              </div>
-              <button class="tiny-btn fridge-toggle" type="button" id="toggleConsumedBtn">소진 재료 보기</button>
-            </div>
-          </div>
-
-          <div id="ingredientGroups" class="ingredient-groups empty-area"></div>
-        </article>
-      </section>
-
-      <section class="tab-panel" id="tab-recommend">
-        <article class="card surface-raised">
-          <div class="section-title-row wrap">
-            <div>
-              <span class="eyebrow">AI Recipe</span>
-              <h2>레시피 추천</h2>
-              <p class="muted">냉장고에 등록된 재료 중 이번 레시피에 꼭 넣을 재료를 선택하세요.</p>
-            </div>
-            <button class="btn btn-primary" id="recipeRecommendBtn" type="button">AI 추천 받기</button>
-          </div>
-
-          <div class="option-grid">
-            <label class="soft-field surface-inset menu-field">
-              <span>먹고 싶은 메뉴</span>
-              <input id="targetMenuInput" type="text" placeholder="예: 닭볶음탕, 김치볶음밥" autocomplete="off" />
-            </label>
-            <label class="soft-field surface-inset">
-              <span>추가 구매 여부</span>
-              <select id="purchaseModeSelect">
-                <option value="fridge-only" selected>냉장고 재료만 사용</option>
-                <option value="allow-shopping">부족한 재료 추가 구매 가능</option>
-              </select>
-            </label>
-            <label class="soft-field surface-inset">
-              <span>요리 스타일</span>
-              <select id="styleSelect">
-                <option>간단한 집밥</option>
-                <option>다이어트식</option>
-                <option>도시락 반찬</option>
-                <option>술안주</option>
-                <option>든든한 한끼</option>
-              </select>
-            </label>
-            <label class="soft-field surface-inset">
-              <span>희망 시간</span>
-              <select id="timeSelect">
-                <option>15분 이내</option>
-                <option selected>30분 이내</option>
-                <option>45분 이내</option>
-                <option>상관없음</option>
-              </select>
-            </label>
-            <label class="soft-field surface-inset">
-              <span>난이도</span>
-              <select id="difficultySelect">
-                <option selected>쉬움</option>
-                <option>보통</option>
-                <option>상관없음</option>
-              </select>
-            </label>
-            <label class="soft-field surface-inset">
-              <span>AI 선택</span>
-              <select id="aiProviderSelect">
-                <option value="openai" selected>ChatGPT</option>
-                <option value="anthropic">Claude</option>
-                <option value="gemini">Gemini</option>
-                <option value="all">3개 모두 비교</option>
-                <option value="local">로컬 추천</option>
-              </select>
-            </label>
-          </div>
-
-          <div class="recommend-layout">
-            <section class="recommend-picker surface-inset">
-              <div class="mini-title-row">
-                <div>
-                  <h3>이번 추천에 포함할 재료</h3>
-                  <p class="muted">유통기한과 상관없이 직접 고른 재료가 우선 반영됩니다.</p>
-                </div>
-                <button class="tiny-btn" type="button" id="clearSelectedBtn">선택 해제</button>
-              </div>
-              <div id="recommendIngredientGroups" class="recommend-groups empty-area"></div>
-            </section>
-
-            <section class="latest-results">
-              <div class="mini-title-row">
-                <div>
-                  <h3>추천 결과</h3>
-                  <p class="muted">추천 결과는 먼저 확인하고, 보관한 레시피만 레시피 탭에 남습니다.</p>
-                </div>
-              </div>
-              <div id="recipeStatus" class="status-line"></div>
-              <div id="recipeResults" class="recipe-grid empty-area"></div>
-            </section>
-          </div>
-        </article>
-      </section>
-
-      <section class="tab-panel" id="tab-recipes">
-        <article class="card surface-raised">
-          <div class="section-title-row wrap">
-            <div>
-              <span class="eyebrow">Recipe History</span>
-              <h2>레시피</h2>
-              <p class="muted">추천받은 레시피 히스토리를 별점·메모와 함께 관리합니다.</p>
-            </div>
-            <div class="toolbar">
-              <label class="soft-field small-select surface-inset">
-                <span>별점 필터</span>
-                <select id="ratingFilter">
-                  <option value="all">전체</option>
-                  <option value="5">5점</option>
-                  <option value="4plus">4점 이상</option>
-                  <option value="3plus">3점 이상</option>
-                  <option value="unrated">미평가</option>
-                </select>
-              </label>
-              <button class="btn btn-secondary compact" type="button" id="toggleTrashBtn">휴지통 보기</button>
-            </div>
-          </div>
-          <div id="recipeHistory" class="recipe-grid empty-area"></div>
-        </article>
-      </section>
-
-      <section class="tab-panel" id="tab-settings">
-        <article class="card surface-raised settings-card">
-          <span class="eyebrow">Settings</span>
-          <h2>설정</h2>
-          <p class="muted">1차는 로컬 저장소를 사용하고, AI 키는 Cloudflare Worker 환경변수에 보관합니다. 앱에는 Worker URL만 저장합니다.</p>
-
-          <div class="settings-list">
-            <label class="soft-field surface-inset">
-              <span>AI Worker 이름 또는 주소</span>
-              <input id="workerUrlInput" type="text" placeholder="예: chef-ai 또는 전체 주소" autocomplete="off" />
-            </label>
-            <div class="provider-guide surface-inset">
-              <h3>AI 연결 방식</h3>
-              <p>Worker 환경변수에 <code>OPENAI_API_KEY</code>, <code>CLAUDE_API_KEY</code>, <code>GEMINI_API_KEY</code>를 등록하면 추천 탭에서 ChatGPT / Claude / Gemini를 선택할 수 있습니다.</p>
-            </div>
-            <div class="button-row">
-              <button class="btn btn-primary" id="saveSettingsBtn" type="button">설정 저장</button>
-              <button class="btn btn-secondary" id="exportBtn" type="button">데이터 내보내기</button>
-              <label class="btn btn-secondary file-label" for="importInput">가져오기</label>
-              <input id="importInput" type="file" accept="application/json" hidden />
-            </div>
-          </div>
-
-          <div class="notion-roadmap surface-inset">
-            <h3>Notion DB 확장 예정</h3>
-            <p>재료 DB와 레시피 히스토리 DB를 분리하면 지금 로컬 데이터 구조를 그대로 옮기기 쉽습니다.</p>
-          </div>
-
-          <button class="danger-link" id="resetBtn" type="button">로컬 데이터 초기화</button>
-        </article>
-      </section>
-    </main>
-  </div>
-
-  <dialog class="modal surface-raised" id="ingredientModal">
-    <form method="dialog" class="modal-form" id="ingredientForm">
-      <div class="section-title-row modal-title-row">
-        <div>
-          <span class="eyebrow" id="ingredientModalEyebrow">Add</span>
-          <h2 id="ingredientModalTitle">재료 추가</h2>
-        </div>
-        <div class="modal-header-actions">
-          <button class="tiny-btn danger hidden" type="button" id="ingredientDeleteBtn">삭제</button>
-          <button class="icon-btn" value="cancel" type="button" id="closeIngredientModal">×</button>
-        </div>
-      </div>
-
-      <input id="editingIngredientId" type="hidden" />
-
-      <label class="soft-field surface-inset">
-        <span>재료명</span>
-        <input id="nameInput" type="text" placeholder="예: 양파" required />
-      </label>
-
-      <div class="option-grid compact-grid one-field">
-        <label class="soft-field surface-inset">
-          <span>분류</span>
-          <select id="categoryInput">
-            <option value="main">메인재료</option>
-            <option value="sub" selected>서브재료</option>
-            <option value="sauce">소스류</option>
-          </select>
-        </label>
-      </div>
-
-      <button class="btn btn-secondary full" id="toggleExpireBtn" type="button">유통기한 입력하기</button>
-      <label class="soft-field surface-inset hidden" id="expireField">
-        <span>유통기한</span>
-        <input id="expiresInput" type="date" />
-      </label>
-
-      <label class="soft-field surface-inset">
-        <span>메모</span>
-        <textarea id="memoInput" rows="3" placeholder="예: 반만 남음, 냉동실 보관"></textarea>
-      </label>
-
-      <button class="btn btn-primary full" type="submit" id="ingredientSubmitBtn">저장</button>
-    </form>
-  </dialog>
-
-  <script src="./app.js?v=15" defer></script>
+<body>
+  <div class="top"><h1 class="logo">냉파 <span>레시피</span></h1><button type="button" class="ico" data-a="settings" id="setBtn" aria-label="설정" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button></div>
+  <main id="view"><p class="loading">불러오는 중이에요</p></main>
+  <nav id="nav" aria-label="메뉴" hidden><div></div></nav>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <!-- 버전을 올릴 때는 integrity 값도 함께 바꿔야 함 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+  <script src="js/core.js?v=5"></script>
+  <script src="js/importer.js?v=5"></script>
+  <script src="js/ai.js?v=5"></script>
+  <script src="js/art.js?v=5"></script>
+  <script src="js/apps.js?v=5"></script>
+  <script src="js/db.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 </html>
