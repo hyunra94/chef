@@ -1,7 +1,7 @@
 /* 화면과 동작. 계산은 core.js, AI 문구는 ai.js, 서버는 db.js */
 (() => {
   'use strict';
-  const { same, scale, splitIngs, joinIng, dday, seconds } = Core;
+  const { same, scale, splitIngs, joinIng, dday, ymd, dayNo, seconds } = Core;
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -72,13 +72,14 @@
   const seg = (a, cur, opts, label) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([v, l]) => `<button type="button" data-a="${a}" data-v="${v}" aria-pressed="${v === cur}">${l}</button>`).join('')}</div>`;
   const stepper = (a, n) => `<div class="stepper"><button type="button" data-a="${a}" data-v="-1" aria-label="인분 줄이기" ${n <= 1 ? 'disabled' : ''}>−</button><span>${n}인분</span><button type="button" data-a="${a}" data-v="1" aria-label="인분 늘리기" ${n >= 8 ? 'disabled' : ''}>+</button></div>`;
 
+  const sinceText = (i) => { const n = dayNo(i.created_at); return !n ? '&nbsp;' : n === 1 ? '오늘 넣음' : `${n}일째`; };
   // 냉장고 그림. 문에는 얼굴과 한마디, 안에는 재료가 칸칸이 들어간다
   function fridgeArt(items, more = '') {
     const first = soonItems().find((i) => dday(i.expiry) >= 0), old = soonItems().find((i) => dday(i.expiry) < 0), n = live().length;
     const say_ = !n ? '배고파요. 재료를 넣어 주세요' : first ? `${first.name}, ${dday(first.expiry) === 0 ? '오늘까지' : dday(first.expiry) + '일 안에'} 써 주세요!` : old ? `${old.name}, 기한이 지났어요` : '재료가 다 싱싱해요!';
     const rows = []; for (let i = 0; i < items.length; i += 4) rows.push(items.slice(i, i + 4));
     return `<div class="fridge"><div class="door">${Art.face(!n ? 'sleep' : first || old ? 'worry' : 'happy')}<p class="bubble">${esc(say_)}</p></div>
-      <div class="inside">${rows.map((l) => `<ul class="shelf">${l.map((i) => { const d = dday(i.expiry); return `<li><button type="button" data-a="ing" data-id="${i.id}">${Art.food(i.name, i.category)}<b>${esc(i.name)}</b>${d === null ? `<small>${esc(i.qty) || '&nbsp;'}</small>` : `<small class="${d < 0 ? 'old' : d <= 3 ? 'soon' : ''}">${d < 0 ? -d + '일 지남' : d === 0 ? '오늘까지' : 'D-' + d}</small>`}</button></li>`; }).join('')}</ul>`).join('') || '<p class="bare">텅 비었어요</p>'}${more}</div></div>`;
+      <div class="inside">${rows.map((l) => `<ul class="shelf">${l.map((i) => { const d = dday(i.expiry); return `<li><button type="button" data-a="ing" data-id="${i.id}">${Art.food(i.name, i.category)}<b>${esc(i.name)}</b>${d === null ? `<small>${sinceText(i)}</small>` : `<small class="${d < 0 ? 'old' : d <= 3 ? 'soon' : ''}">${d < 0 ? -d + '일 지남' : d === 0 ? '오늘까지' : 'D-' + d}</small>`}</button></li>`; }).join('')}</ul>`).join('') || '<p class="bare">텅 비었어요</p>'}${more}</div></div>`;
   }
   function card(r, ref) {
     const s = score(r);
@@ -198,10 +199,11 @@
   }
 
   function ingForm(i) {
-    sheet(i.name, `<div class="hero">${Art.food(i.name, i.category)}<button type="button" data-a="eat" data-id="${i.id}">${i.in_fridge ? '다 먹었어요' : '다시 넣기'}</button></div><form data-f="ing" data-id="${i.id}"><label class="f">재료 이름<input name="name" required maxlength="60" value="${esc(i.name)}"></label>
+    sheet(i.name, `<div class="hero">${Art.food(i.name, i.category)}<button type="button" data-a="eat" data-id="${i.id}">${i.in_fridge ? '다 먹었어요' : '다시 넣기'}</button></div>${i.in_fridge && i.created_at ? `<p class="hint" style="text-align:center">${new Date(i.created_at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}에 넣음${dayNo(i.created_at) > 1 ? ` · ${dayNo(i.created_at)}일째` : ''}</p>` : ''}<form data-f="ing" data-id="${i.id}"><label class="f">재료 이름<input name="name" required maxlength="60" value="${esc(i.name)}"></label>
       <div class="two"><label class="f">수량<input name="qty" maxlength="40" value="${esc(i.qty)}" placeholder="1단, 300g"></label><label class="f">분류<select name="category">${CATS.map((c) => `<option ${c === (i.category || '기타') ? 'selected' : ''}>${c}</option>`).join('')}</select></label></div>
       <label class="f">유통기한<input name="expiry" type="date" value="${esc(i.expiry)}"></label>
       <div class="chips">${[[3, '3일 뒤'], [7, '일주일 뒤'], [14, '2주 뒤'], [30, '한 달 뒤']].map(([d, l]) => `<button type="button" class="chip" style="min-height:36px" data-a="exp" data-v="${d}">${l}</button>`).join('')}</div>
+      <label class="f">넣은 날짜<input name="since" type="date" max="${ymd(new Date())}" value="${i.created_at ? ymd(i.created_at) : ''}"></label>
       <label class="f">구매 링크 (선택)<input name="link" type="url" value="${esc(i.link)}" placeholder="https://link.coupang.com/a/..."></label>
       ${S.admin ? `<label class="row"><input type="checkbox" name="is_pick" ${i.is_pick ? 'checked' : ''}> 모든 방문자에게 공개 PICK으로 보여주기</label>` : ''}
       <button class="pri">저장</button><button type="button" class="danger" data-a="ingDel" data-id="${i.id}">삭제</button></form>`);
@@ -308,7 +310,7 @@
     for (const x of items) {
       const old = S.ings.find((i) => !i.in_fridge && i.name === x.name);
       const row = ingRow(x);
-      if (old) swap(S.ings, await DB.update('ingredients', old.id, { in_fridge: true, qty: row.qty, expiry: null }));
+      if (old) swap(S.ings, await DB.update('ingredients', old.id, { in_fridge: true, qty: row.qty, expiry: null, created_at: new Date().toISOString() }));
       else S.ings.unshift(...await DB.insert('ingredients', [row]));
     }
   }
@@ -436,7 +438,7 @@
     exp(b) { const d = new Date(); d.setDate(d.getDate() + +b.dataset.v); b.closest('form').elements.expiry.value = d.toLocaleDateString('sv-SE'); },
     async eat(b) {
       const i = byId(S.ings, b.dataset.id);
-      if (await run(async () => swap(S.ings, await DB.update('ingredients', i.id, i.in_fridge ? { in_fridge: false } : { in_fridge: true, expiry: null })), i.in_fridge ? `${i.name} 다 먹었어요` : `${i.name} 다시 넣었어요`)) { closeAll(); render(); }
+      if (await run(async () => swap(S.ings, await DB.update('ingredients', i.id, i.in_fridge ? { in_fridge: false } : { in_fridge: true, expiry: null, created_at: new Date().toISOString() })), i.in_fridge ? `${i.name} 다 먹었어요` : `${i.name} 다시 넣었어요`)) { closeAll(); render(); }
     },
     async ingDel(b) { if (!sure(b)) return; const id = b.dataset.id; if (await run(() => DB.remove('ingredients', [id]), '삭제했어요')) { S.ings = S.ings.filter((i) => i.id !== id); closeAll(); render(); } },
     async stDel(b) { const l = S.staples.filter((s) => s !== b.dataset.v); if (await run(() => DB.saveStaples(S.user.id, l), `${b.dataset.v} 뺐어요`)) { S.staples = l; render(); } },
@@ -509,6 +511,8 @@
       if (link && !/^https:\/\//.test(link)) return toast('링크는 https:// 로 시작해야 해요');
       const row = { name: e.name.value.trim(), qty: e.qty.value.trim() || null, category: e.category.value, expiry: e.expiry.value || null, link: link || null };
       if (!row.name) return;
+      const was = byId(S.ings, f.dataset.id); // 날짜를 고쳤을 때만 바꾼다
+      if (e.since.value && e.since.value !== (was.created_at ? ymd(was.created_at) : '')) row.created_at = new Date(e.since.value + 'T00:00:00').toISOString();
       if (S.admin) row.is_pick = e.is_pick.checked && !!link;
       if (await run(async () => swap(S.ings, await DB.update('ingredients', f.dataset.id, row)), '저장했어요')) { closeAll(); render(); if (S.admin) loadPicks(); }
     },

@@ -98,6 +98,10 @@ const Core = (() => {
     return Math.round((new Date(exp + 'T00:00:00') - t) / 86400000);
   }
 
+  const ymd = (d) => new Date(d).toLocaleDateString('sv-SE'); // 이 기기 시간대의 날짜
+  // 넣은 날을 1일째로 센다
+  const dayNo = (created, now = new Date()) => (created ? Math.max(1, 1 - dday(ymd(created), now)) : null);
+
   /* ---------- 단계 속 시간 → 초 ---------- */
   function seconds(step) {
     const m = String(step).match(/(\d+)\s*(?:[~\-–]\s*(\d+)\s*)?(시간|분|초)(?!량|의|말)/);
@@ -106,6 +110,6 @@ const Core = (() => {
     return Number(m[2] || m[1]) * { 시간: 3600, 분: 60, 초: 1 }[m[3]] + (extra ? extra[1] * 60 : 0);
   }
 
-  return { same, norm, scale, splitIng, splitIngs, joinIng, dday, seconds, show };
+  return { same, norm, scale, splitIng, splitIngs, joinIng, dday, ymd, dayNo, seconds, show };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

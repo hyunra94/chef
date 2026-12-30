@@ -4,7 +4,7 @@ const DB = (() => {
   const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE'); };
   let n = 0;
   const id = () => 'demo-' + ++n;
-  const ing = (name, qty, category, exp, x = {}) => ({ id: id(), name, qty, category, expiry: exp == null ? null : day(exp), link: null, in_fridge: true, is_pick: false, ...x });
+  const ing = (name, qty, category, exp, x = {}) => ({ id: id(), name, qty, category, expiry: exp == null ? null : day(exp), link: null, in_fridge: true, is_pick: false, created_at: new Date(Date.now() - (n % 5) * 864e5).toISOString(), ...x });
   const rec = (name, minutes, servings, ings, steps, x = {}) => ({ id: id(), name, minutes, servings, ingredients: Core.splitIngs(ings), steps, substitutes: [], memo: null, why: null, source: 'mine', source_url: null, favorite: false, created_at: new Date(Date.now() - n * 1e5).toISOString(), ...x });
   const T = {
     ingredients: [
