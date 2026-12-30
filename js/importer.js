@@ -45,7 +45,7 @@ ${FORMAT}`;
 
   const ING = /^(?:필요한\s*|준비\s*|주\s*|부\s*|기본\s*)?(?:재료|준비물|양념장?|소스|고명|토핑|ingredients)(?:\s*재료)?\s*(?:\([^)]*\))?\s*([:：])?\s*(.*)$/i;
   const STEP = /^(?:만드는\s*(?:법|방법|순서)|조리\s*(?:법|방법|순서|과정)|요리\s*(?:법|방법|순서)|만들기|순서|방법|레시피|instructions|directions|steps|method)\s*(?:\([^)]*\))?\s*([:：])?\s*(.*)$/i;
-  const TIP = /^(?:꿀?팁|tips?|참고|대체\s*재료|메모|포인트|노트|notes?)\s*([:：])?\s*(.*)$/i;
+  const TIP = /^(?:주의(?:할\s*점|\s*사항)?|알아\s*두기|꿀?팁|tips?|참고|대체\s*재료|메모|포인트|노트|notes?)\s*([:：])?\s*(.*)$/i;
   const META = /^(?:(?:총\s*)?(?:조리|소요|준비|요리)?\s*시간|분량|난이도|칼로리|인분)/;
   const STEP_NO = /^(?:(?:step\s*)?\d+\s*(?:단계)?\s*[.):：]|[①-⑳])\s*/i;
 
@@ -136,7 +136,7 @@ ${FORMAT}`;
         .filter((p) => p && !(SENTENCE.test(p) && !/\d/.test(p)))
         .forEach((p) => {
           const ing = parseIngredient(p);
-          if (ing && ing.name) out.ingredients.push(ing);
+          if (ing && ing.name) out.ingredients.push({ ...ing, raw: p }); // raw: "80~100g"처럼 범위가 있는 양을 살릴 때 씀
         });
 
     for (const rawLine of text.replace(/\r/g, '').split('\n')) {
@@ -147,7 +147,9 @@ ${FORMAT}`;
       const afterBlank = blank;
       blank = false;
       let line = rawLine.replace(/\*\*|__|`/g, '').trim();
-      if (/^[-=_*\s]{3,}$/.test(line)) continue; // 구분선
+      if (/^[-=_*\s|:]{3,}$/.test(line)) continue; // 구분선
+      if (line.startsWith('|')) line = line.replace(/^\||\|$/g, '').replace(/\s*\|\s*/g, ' ').trim(); // 표
+      if (/^재료(?:명)?\s*(?:분량|양|용량|수량)$/.test(line)) { section = 'ing'; anyHeader = true; continue; } // 표 제목 줄
       const bullet = /^[-*•·▪◦‣]\s+/.test(line);
       const heading = line.startsWith('#');
       // 글머리표·이모지·# 제거 (끝의 이모지도)

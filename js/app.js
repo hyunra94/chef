@@ -348,7 +348,7 @@
     try { const l = AI.parse(text); if (l.length) return l; } catch (e) { if (e.code === 'none') throw e; }
     const r = RecipeImporter.parse(text); // JSON이 아니면 글에서 찾아본다
     if (!r || !r.ingredients.length) throw { code: 'parse' };
-    return [AI.clean({ ...r, name: r.title || '이름 없는 요리', ingredients: r.ingredients.map((x) => ({ name: x.name, amount: noteAmount(x) })) })];
+    return [AI.clean({ ...r, name: r.title || '이름 없는 요리', ingredients: r.ingredients.map(pastedIng) })];
   }
   function takeAnswer(text) {
     const err = $('#backErr');
@@ -381,6 +381,8 @@
   /* ===== 다른 앱에서 가져오기 ===== */
   const oldData = () => (ls.get('chefc_imported') === '1' ? [] : [].concat(json(ls.get('fridge_v2_ingredients'), [])).filter((i) => i && i.name));
   const noteAmount = (x) => (typeof x.qty === 'number' && x.qty ? Core.show(x.qty, /^(g|kg|ml|l)$/i.test(x.unit || '')) : x.qty || '') + (x.unit || '');
+  // 붙여넣은 글의 재료. 적힌 양을 그대로 살리고, 나누지 못하면 숫자만 읽은 값을 쓴다
+  const pastedIng = (x) => { const t = x.raw && Core.splitIng(x.raw); return t && t.amount ? t : { name: x.name, amount: noteAmount(x) }; };
   async function importNote() {
     // 서버에 저장된 것과 이 기기에 있는 것을 모두 본다. 고친 적 없는 예시(updatedAt 0)는 빼고
     const src = [await DB.noteData(S.user.id), json(ls.get('recipe-note-v1'), null)].filter((d) => d && d.updatedAt && Array.isArray(d.recipes));
@@ -470,7 +472,7 @@
     plain(b) {
       const f = b.closest('form'), r = RecipeImporter.parse(f.elements.text.value);
       if (!r) return void ($('#imSt').textContent = '글에서 재료나 만드는 법을 찾지 못했어요. 아래에 직접 적거나 AI로 정리해 보세요.');
-      useImport(f, { name: r.title, minutes: r.minutes, servings: r.servings || 2, ingredients: r.ingredients.map((x) => ({ name: x.name, amount: noteAmount(x) })), steps: r.steps, substitutes: r.substitutes, memo: r.memo });
+      useImport(f, { name: r.title, minutes: r.minutes, servings: r.servings || 2, ingredients: r.ingredients.map(pastedIng), steps: r.steps, substitutes: r.substitutes, memo: r.memo });
     },
     note: importNote,
     async old(b) {

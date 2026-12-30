@@ -1,7 +1,7 @@
 // 냉파 레시피 service worker: 화면은 항상 최신(network-first), 오프라인이면 캐시
-const CACHE = 'nangpa-v3';
-const ASSETS = ['./', './index.html', './manifest.json', './css/app.css?v=5',
-  './js/core.js?v=5', './js/importer.js?v=5', './js/ai.js?v=5', './js/art.js?v=5', './js/apps.js?v=5', './js/db.js?v=5', './js/app.js?v=5', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'nangpa-v4';
+const ASSETS = ['./', './index.html', './manifest.json', './css/app.css?v=6',
+  './js/core.js?v=6', './js/importer.js?v=6', './js/ai.js?v=6', './js/art.js?v=6', './js/apps.js?v=6', './js/db.js?v=6', './js/app.js?v=6', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
